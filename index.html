@@ -34,20 +34,20 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 progress{width:100%;height:6px;margin:18px 0 0;accent-color:var(--acc)}
 .status{margin-top:12px;font-size:13.5px;line-height:1.7;color:#394355;white-space:pre-wrap;min-height:1.7em}
-.spkrow{display:grid;grid-template-columns:90px 110px 1fr;gap:10px 14px;align-items:center;padding:12px 0;border-top:1px solid #e6e9ee}
+.spkrow{display:grid;grid-template-columns:110px 110px 1fr auto;gap:10px 14px;align-items:center;padding:12px 0;border-top:1px solid #e6e9ee}
 .spkrow:first-of-type{border-top:0}
 .spkrow .lab{font-size:20px;font-weight:800}
 .spkrow .meta{grid-column:1/-1;font-size:12.5px;color:var(--sub)}
 .spkrow .meta.warn{color:#8a5a00}
-.turn{display:grid;grid-template-columns:48px 120px 1fr auto auto;gap:8px;align-items:start;padding:8px 0;border-top:1px solid #eef0f4}
+.turn{display:grid;grid-template-columns:48px 140px 1fr auto auto auto;gap:8px;align-items:start;padding:8px 0;border-top:1px solid #eef0f4}
 .turn:first-child{border-top:0}
 .turn .ts{font-size:12px;color:var(--sub);padding-top:11px;font-variant-numeric:tabular-nums}
 .turn textarea{width:100%;resize:vertical;min-height:40px;line-height:1.6}
-.turn button{padding:8px 11px;background:#fff;color:#4a5365;border-color:#c3cad6}
+.quick{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 14px;padding-bottom:14px;border-bottom:1px solid #e6e9ee}.quick input{flex:1;min-width:220px}.hint{font-size:12.5px;color:var(--sub);line-height:1.7;margin:0 0 12px}.turn button{padding:8px 11px;background:#fff;color:#4a5365;border-color:#c3cad6}
 .preview{width:100%;min-height:240px;line-height:1.9;resize:vertical;margin-top:6px}
 .empty{font-size:14px;color:var(--sub);padding:6px 0}
 footer{font-size:12px;color:#8a93a3;text-align:center;padding:22px 0 0;letter-spacing:.05em}
-@media(max-width:640px){body{padding:28px 14px}section{padding:20px 16px}.turn{grid-template-columns:44px 1fr auto auto}.turn textarea{grid-column:1/-1;grid-row:2}.spkrow{grid-template-columns:70px 1fr}.spkrow input{grid-column:1/-1}}
+@media(max-width:640px){body{padding:28px 14px}section{padding:20px 16px}.turn{grid-template-columns:44px 1fr auto auto auto}.turn textarea{grid-column:1/-1;grid-row:2}.spkrow{grid-template-columns:90px 1fr}.spkrow input{grid-column:1/-1}}
 </style>
 </head>
 <body>
@@ -55,8 +55,8 @@ footer{font-size:12px;color:#8a93a3;text-align:center;padding:22px 0 0;letter-sp
 <header>
 <p class="kicker">SHELLEY 專用　／　本機語音辨識</p>
 <h1>音檔轉文字</h1>
-<p class="lead">自動轉成「女１：／男１：」的對話逐字稿。會分辨男女與換人說話，也可以改成「女一」或自訂姓名，並能逐段修正。</p>
-<div class="note">音檔在你的瀏覽器裡處理，不會由本工具上傳。第一次使用要連網下載辨識模型，之後會快取。說話者辨識是靠聲紋與音高判斷，聲音很像、同時講話或很短的插話可能分錯，請在下方逐段確認；男女由音高判斷，兒童、很低沉的女聲或很高的男聲可能判錯，可手動改。</div>
+<p class="lead">自動轉成對話逐字稿：說話者１：／說話者２：，換人就自動換行。名稱只要改一次（例如改成「女」「男」或「母」「子」），全篇自動更新；分行錯、字錯都能在「逐段校對」直接改。</p>
+<div class="note">音檔在你的瀏覽器裡處理，不會由本工具上傳。第一次使用要連網下載辨識模型，之後會快取。說話者辨識是靠聲紋與音高判斷，聲音很像、同時講話或很短的插話可能分錯，請在下方逐段確認，分錯的可直接改該段的說話者，或在文字裡按 Enter 分行。</div>
 </header>
 
 <section>
@@ -75,6 +75,8 @@ footer{font-size:12px;color:#8a93a3;text-align:center;padding:22px 0 0;letter-sp
 <select id="diar"><option value="emb">聲紋＋音高（較準，首次下載約 30–100 MB）</option><option value="pitch">只用音高（很快，只適合男女混合、音高差很大）</option></select></label>
 <label>標籤格式
 <select id="numfmt"><option value="fw">女１　男２（全形數字）</option><option value="cn">女一　男二（中文數字）</option><option value="hw">女1　男2（半形數字）</option></select></label>
+<label>標籤方式
+<select id="labelMode"><option value="spk">說話者１　說話者２</option><option value="gender">依男女：女１　男１</option></select></label>
 <label>輸出文字
 <select id="script"><option value="traditional">繁體中文</option><option value="simplified">简体中文</option></select></label>
 <label>辨識模型
@@ -82,6 +84,7 @@ footer{font-size:12px;color:#8a93a3;text-align:center;padding:22px 0 0;letter-sp
 <label id="sensWrap">自動分人的敏感度：<span id="sensVal">中</span>
 <input id="sens" type="range" min="15" max="50" value="30"></label>
 <label class="inline"><input id="withTime" type="checkbox"> 逐字稿加時間碼</label>
+<label class="inline"><input id="blankLine" type="checkbox"> 每段之間空一行</label>
 </div>
 
 <div class="row" style="margin-top:22px">
@@ -94,17 +97,19 @@ footer{font-size:12px;color:#8a93a3;text-align:center;padding:22px 0 0;letter-sp
 
 <section>
 <div class="sh"><span class="no">02</span><h2>說話者</h2></div>
-<div id="spkList"><div class="empty">轉錄後會列出偵測到的說話者。男女可在這裡改，改完整份逐字稿的標籤會一起更新。</div></div>
+<div class="quick"><input id="quickNames" type="text" placeholder="依出場順序一次改名，例如：女、男　或　母、子　或　王老師、學生"><button id="quickApply" class="ghost">套用名稱</button><button id="quickReset" class="ghost">恢復預設</button><button id="addSpk" class="ghost">＋新增說話者</button></div>
+<div id="spkList"><div class="empty">轉錄後會列出偵測到的說話者。在這裡改名稱，整份逐字稿的標籤會立刻一起更新。</div></div>
 </section>
 
 <section>
 <div class="sh"><span class="no">03</span><h2>逐段校對</h2></div>
-<div id="turns"><div class="empty">轉錄後每一段會顯示在這裡。可改說話者、改文字，「↑」併入上一段，「×」刪除。</div></div>
+<p class="hint">分行錯了：把游標放在要斷開的地方按 Enter（或按「↵」），後半句會變成下一位說話者；游標在一段的最前面按 Backspace，就併回上一段。說話者錯了：改左邊的下拉選單。字錯了：直接改。</p>
+<div id="turns"><div class="empty">轉錄後每一段會顯示在這裡。</div></div>
 </section>
 
 <section>
 <div class="sh"><span class="no">04</span><h2>逐字稿</h2></div>
-<textarea id="output" class="preview" readonly placeholder="完成後會顯示對話形式的逐字稿……"></textarea>
+<textarea id="output" class="preview" readonly placeholder="完成後會顯示對話形式的逐字稿……（要修改請到上方「逐段校對」，這裡會即時更新）"></textarea>
 <div class="row" style="margin-top:14px">
 <button id="copy" class="ghost">複製文字</button>
 <button id="download">下載 TXT</button>
@@ -390,16 +395,28 @@ function computeLabels(){
   const seen = [];
   turns.slice().sort((a, b) => a.s - b.s).forEach(t => { if (!seen.includes(t.spk)) seen.push(t.spk); });
   speakers.forEach(s => { if (!seen.includes(s.id)) seen.push(s.id); });
+  speakers.sort((a, b) => seen.indexOf(a.id) - seen.indexOf(b.id));
+  const byGender = $('labelMode').value === 'gender';
   const cnt = { F: 0, M: 0, U: 0 }, pre = { F: '女', M: '男', U: '說話者' };
+  let all = 0;
   seen.forEach(id => {
     const sp = speakers.find(s => s.id === id); if (!sp) return;
-    const n = ++cnt[sp.gender];
-    sp.label = (sp.name || '').trim() || (pre[sp.gender] + numStr(n));
+    const base = byGender ? pre[sp.gender] + numStr(++cnt[sp.gender]) : '說話者' + numStr(++all);
+    sp.label = (sp.name || '').trim() || base;
   });
 }
 const labelOf = id => (speakers.find(s => s.id === id) || {}).label || '?';
-$('numfmt').onchange = () => { computeLabels(); renderSpeakers(); renderTurns(); renderOutput(); };
+const renderAll = () => { computeLabels(); renderSpeakers(); renderTurns(); renderOutput(); };
+function refreshLabels(){
+  computeLabels();
+  document.querySelectorAll('#spkList .lab').forEach(el => { el.textContent = labelOf(+el.dataset.id); });
+  document.querySelectorAll('#turns select.spksel option').forEach(o => { o.textContent = labelOf(+o.value); });
+  renderOutput();
+}
+$('numfmt').onchange = renderAll;
+$('labelMode').onchange = renderAll;
 $('withTime').onchange = renderOutput;
+$('blankLine').onchange = renderOutput;
 
 // ---------- 畫面 ----------
 const mmss = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -411,18 +428,40 @@ function renderSpeakers(){
   const total = speakers.reduce((a, s) => a + s.dur, 0) || 1;
   speakers.forEach(sp => {
     const row = document.createElement('div'); row.className = 'spkrow';
-    const lab = document.createElement('div'); lab.className = 'lab'; lab.textContent = sp.label;
+    const lab = document.createElement('div'); lab.className = 'lab'; lab.textContent = sp.label; lab.dataset.id = sp.id;
     const g = document.createElement('select');
     [['F', '女聲'], ['M', '男聲'], ['U', '不分性別']].forEach(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; if (sp.gender === v) o.selected = true; g.appendChild(o); });
-    g.onchange = () => { sp.gender = g.value; computeLabels(); renderSpeakers(); renderTurns(); renderOutput(); };
-    const nm = document.createElement('input'); nm.type = 'text'; nm.placeholder = '自訂名稱（選填，例如：王老師）'; nm.value = sp.name || '';
-    nm.onchange = () => { sp.name = nm.value; computeLabels(); renderSpeakers(); renderTurns(); renderOutput(); };
+    g.onchange = () => { sp.gender = g.value; refreshLabels(); };
+    const nm = document.createElement('input'); nm.type = 'text'; nm.placeholder = '改名稱，例如：女、母、王老師（留空＝預設）'; nm.value = sp.name || '';
+    nm.oninput = () => { sp.name = nm.value; refreshLabels(); };
+    const rm = document.createElement('button'); rm.className = 'ghost'; rm.textContent = '移除';
+    const used = turns.some(t => t.spk === sp.id);
+    rm.disabled = used || speakers.length <= 1; rm.title = used ? '還有段落使用這位說話者，無法移除' : '移除這位說話者';
+    rm.onclick = () => { speakers = speakers.filter(x => x !== sp); renderAll(); };
     const meta = document.createElement('div'); meta.className = 'meta';
     const near = sp.f0 && sp.f0 > 145 && sp.f0 < 190;
-    meta.textContent = `${sp.f0 ? `音高中位數約 ${Math.round(sp.f0)} Hz` : '音高無法判斷'}｜約占 ${Math.round(sp.dur / total * 100)}% 的說話時間` + (near ? '｜音高接近男女分界，請確認性別' : '');
-    if (near || !sp.f0) meta.classList.add('warn');
-    row.append(lab, g, nm, meta); box.appendChild(row);
+    meta.textContent = `${sp.f0 ? `音高中位數約 ${Math.round(sp.f0)} Hz` : '音高無法判斷'}｜約占 ${Math.round(sp.dur / total * 100)}% 的說話時間` + (near ? '｜音高接近男女分界' : '');
+    row.append(lab, g, nm, rm, meta); box.appendChild(row);
   });
+}
+function nextSpk(id){
+  const i = speakers.findIndex(s => s.id === id);
+  return speakers.length ? speakers[(i + 1) % speakers.length].id : id;
+}
+function splitTurn(i, pos){
+  const t = turns[i], a = t.text.slice(0, pos).trim(), b = t.text.slice(pos).trim();
+  const total = (a.length + b.length) || 1, mid = t.s + (t.e - t.s) * a.length / total;
+  const nt = { s: mid, e: t.e, spk: nextSpk(t.spk), text: b };
+  t.text = a; t.e = mid;
+  turns.splice(i + 1, 0, nt);
+  renderTurns(); renderOutput();
+  const el = $('turns').querySelectorAll('textarea')[i + 1]; if (el){ el.focus(); el.setSelectionRange(0, 0); }
+}
+function mergeUp(i, focusJoin){
+  const p = turns[i - 1], t = turns[i], at = p.text.length;
+  p.text = (p.text + t.text); p.e = t.e; turns.splice(i, 1);
+  renderTurns(); renderOutput();
+  if (focusJoin){ const el = $('turns').querySelectorAll('textarea')[i - 1]; if (el){ el.focus(); el.setSelectionRange(at, at); } }
 }
 function renderTurns(){
   const box = $('turns'); box.innerHTML = '';
@@ -430,17 +469,24 @@ function renderTurns(){
   turns.forEach((t, i) => {
     const row = document.createElement('div'); row.className = 'turn';
     const ts = document.createElement('span'); ts.className = 'ts'; ts.textContent = mmss(t.s);
-    const sel = document.createElement('select');
+    const sel = document.createElement('select'); sel.className = 'spksel';
     speakers.forEach(sp => { const o = document.createElement('option'); o.value = sp.id; o.textContent = sp.label; if (sp.id === t.spk) o.selected = true; sel.appendChild(o); });
-    sel.onchange = () => { t.spk = +sel.value; renderOutput(); };
+    sel.onchange = () => { t.spk = +sel.value; renderAll(); };
     const tx = document.createElement('textarea'); tx.value = t.text; tx.rows = Math.max(1, Math.ceil(t.text.length / 38));
     tx.oninput = () => { t.text = tx.value; renderOutput(); };
+    tx.onkeydown = e => {
+      if (e.isComposing || e.keyCode === 229) return;
+      if (e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); splitTurn(i, tx.selectionStart); }
+      else if (e.key === 'Backspace' && i > 0 && tx.selectionStart === 0 && tx.selectionEnd === 0){ e.preventDefault(); mergeUp(i, true); }
+    };
+    const br = document.createElement('button'); br.textContent = '↵'; br.title = '在游標處分行（後半句換成下一位說話者）';
+    br.onclick = () => splitTurn(i, tx.selectionStart);
     const up = document.createElement('button'); up.textContent = '↑'; up.title = '與上一段合併';
     up.disabled = i === 0;
-    up.onclick = () => { const p = turns[i - 1]; p.text = (p.text + t.text).trim(); p.e = t.e; turns.splice(i, 1); renderTurns(); renderOutput(); };
+    up.onclick = () => mergeUp(i, false);
     const del = document.createElement('button'); del.textContent = '×'; del.title = '刪除此段';
-    del.onclick = () => { turns.splice(i, 1); renderTurns(); renderOutput(); };
-    row.append(ts, sel, tx, up, del); box.appendChild(row);
+    del.onclick = () => { turns.splice(i, 1); renderAll(); };
+    row.append(ts, sel, tx, br, up, del); box.appendChild(row);
   });
 }
 function outputText(){
@@ -452,7 +498,7 @@ function outputText(){
     else lines.push(`${withTime ? `[${mmss(t.s)}] ` : ''}${labelOf(t.spk)}：${txt}`);
     prev = t;
   });
-  return lines.join('\n');
+  return lines.join($('blankLine').checked ? '\n\n' : '\n');
 }
 function renderOutput(){ $('output').value = outputText(); }
 
@@ -552,7 +598,7 @@ async function run(){
     if (!hasEmb && $('diar').value === 'emb') warn.push('聲紋模型沒載入，這次只用音高分人');
     if (!okConv) warn.push('簡繁轉換套件沒載入，文字維持辨識原樣');
     status((stopped ? '已停止，保留已完成的部分。' : `轉錄完成：${speakers.length} 位說話者、${turns.length} 段。`) +
-      '\n請逐段確認說話者與男女，再複製或下載。' + (warn.length ? '\n注意：' + warn.join('；') + '。' : ''));
+      '\n請逐段確認說話者；要改名稱，在「02 說話者」改一次，全篇會自動更新。' + (warn.length ? '\n注意：' + warn.join('；') + '。' : ''));
   } catch (e) {
     console.error(e);
     status(`處理失敗：${e.message || e}\n若記憶體不足，請改用 Whisper Base，或先把音檔切短。`);
@@ -569,6 +615,19 @@ $('srt').onclick = () => {
   save(`${lastBase}.srt`, turns.filter(t => t.text.trim()).map((t, i) => `${i + 1}\n${srtTime(t.s)} --> ${srtTime(t.e)}\n${labelOf(t.spk)}：${t.text.trim()}\n`).join('\n'));
 };
 $('clear').onclick = () => { speakers = []; turns = []; $('output').value = ''; renderSpeakers(); renderTurns(); status('已清空。'); };
+$('quickApply').onclick = () => {
+  const toks = $('quickNames').value.split(/[,，、;；\s]+/).filter(Boolean);
+  if (!toks.length) return;
+  speakers.forEach((sp, i) => { if (i < toks.length) sp.name = toks[i]; });
+  renderAll();
+};
+$('quickNames').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) $('quickApply').click(); };
+$('quickReset').onclick = () => { speakers.forEach(sp => sp.name = ''); $('quickNames').value = ''; renderAll(); };
+$('addSpk').onclick = () => {
+  const id = speakers.reduce((m, s) => Math.max(m, s.id), -1) + 1;
+  speakers.push({ id, f0: null, gender: 'U', dur: 0, name: '' });
+  renderAll();
+};
 $('nspk').onchange(); $('sens').oninput();
 </script>
 </body>

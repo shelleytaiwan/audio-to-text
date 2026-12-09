@@ -1,0 +1,634 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>音檔轉文字｜說話者與男女辨識</title>
+<style>
+:root{font-family:system-ui,-apple-system,"Noto Sans TC","PingFang TC",sans-serif;color:#20242b;background:#f5f6f8;--line:#d5d9e0;--ink:#20242b;--sub:#667085;--acc:#273b78}
+*{box-sizing:border-box}
+body{margin:0;padding:48px 24px 32px}
+.wrap{max-width:920px;margin:auto}
+header{margin-bottom:40px}
+.kicker{font-size:12px;letter-spacing:.22em;color:var(--sub);margin:0 0 14px}
+h1{font-size:clamp(34px,6vw,52px);line-height:1.1;letter-spacing:-.01em;margin:0 0 18px;font-weight:800}
+.lead{font-size:15px;line-height:1.8;color:#4a5365;max-width:62ch;margin:0}
+.note{margin-top:20px;border-left:3px solid #c9a24a;padding:2px 0 2px 14px;font-size:13px;line-height:1.75;color:#5b5240;max-width:70ch}
+section{background:#fff;border:1px solid var(--line);border-radius:2px;padding:26px 28px;margin-bottom:18px}
+.sh{display:flex;align-items:baseline;gap:14px;margin:0 0 18px}
+.sh .no{font-size:13px;letter-spacing:.18em;color:var(--sub);font-variant-numeric:tabular-nums}
+.sh h2{font-size:20px;margin:0;font-weight:700}
+.drop{border:1px dashed #aab3c2;border-radius:2px;padding:30px 20px;text-align:center;background:#fafbfc;cursor:pointer}
+.drop.drag{border-color:var(--acc);background:#f2f4fb}
+.drop b{font-size:16px}
+.muted{font-size:13px;color:var(--sub);line-height:1.7}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px 22px;margin-top:20px}
+.grid label{display:flex;flex-direction:column;gap:6px;font-size:12px;letter-spacing:.06em;color:var(--sub)}
+.grid label.inline{flex-direction:row;align-items:center;gap:8px;font-size:14px;color:var(--ink);letter-spacing:0;padding-top:20px}
+select,input[type=text],textarea{font:inherit;font-size:14px;color:var(--ink);border:1px solid #c3cad6;border-radius:2px;background:#fff;padding:9px 10px}
+select{width:100%}
+input[type=range]{width:100%}
+button{font:inherit;font-size:14px;border:1px solid var(--acc);border-radius:2px;padding:10px 20px;background:var(--acc);color:#fff;cursor:pointer}
+button.ghost{background:#fff;color:var(--acc)}
+button:disabled{opacity:.4;cursor:not-allowed}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+progress{width:100%;height:6px;margin:18px 0 0;accent-color:var(--acc)}
+.status{margin-top:12px;font-size:13.5px;line-height:1.7;color:#394355;white-space:pre-wrap;min-height:1.7em}
+.spkrow{display:grid;grid-template-columns:110px 110px 1fr auto;gap:10px 14px;align-items:center;padding:12px 0;border-top:1px solid #e6e9ee}
+.spkrow:first-of-type{border-top:0}
+.spkrow .lab{font-size:20px;font-weight:800}
+.spkrow .meta{grid-column:1/-1;font-size:12.5px;color:var(--sub)}
+.spkrow .meta.warn{color:#8a5a00}
+.turn{display:grid;grid-template-columns:48px 140px 1fr auto auto auto;gap:8px;align-items:start;padding:8px 0;border-top:1px solid #eef0f4}
+.turn:first-child{border-top:0}
+.turn .ts{font-size:12px;color:var(--sub);padding-top:11px;font-variant-numeric:tabular-nums}
+.turn textarea{width:100%;resize:vertical;min-height:40px;line-height:1.6}
+.quick{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 14px;padding-bottom:14px;border-bottom:1px solid #e6e9ee}.quick input{flex:1;min-width:220px}.hint{font-size:12.5px;color:var(--sub);line-height:1.7;margin:0 0 12px}.turn button{padding:8px 11px;background:#fff;color:#4a5365;border-color:#c3cad6}
+.preview{width:100%;min-height:240px;line-height:1.9;resize:vertical;margin-top:6px}
+.empty{font-size:14px;color:var(--sub);padding:6px 0}
+footer{font-size:12px;color:#8a93a3;text-align:center;padding:22px 0 0;letter-spacing:.05em}
+@media(max-width:640px){body{padding:28px 14px}section{padding:20px 16px}.turn{grid-template-columns:44px 1fr auto auto auto}.turn textarea{grid-column:1/-1;grid-row:2}.spkrow{grid-template-columns:90px 1fr}.spkrow input{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<p class="kicker">SHELLEY 專用　／　本機語音辨識</p>
+<h1>音檔轉文字</h1>
+<p class="lead">自動轉成對話逐字稿：說話者１：／說話者２：，換人就自動換行。名稱只要改一次（例如改成「女」「男」或「母」「子」），全篇自動更新；分行錯、字錯都能在「逐段校對」直接改。</p>
+<div class="note">音檔在你的瀏覽器裡處理，不會由本工具上傳。第一次使用要連網下載辨識模型，之後會快取。說話者辨識是靠聲紋與音高判斷，聲音很像、同時講話或很短的插話可能分錯，請在下方逐段確認，分錯的可直接改該段的說話者，或在文字裡按 Enter 分行。</div>
+</header>
+
+<section>
+<div class="sh"><span class="no">01</span><h2>選擇音檔與設定</h2></div>
+<div class="drop" id="drop">
+<b>拖曳音檔到這裡，或點此選擇</b>
+<div class="muted">MP3、WAV、M4A、AAC、OGG、MP4 等瀏覽器能解碼的格式</div>
+<input id="file" type="file" accept="audio/*,video/mp4,.mp3,.wav,.m4a,.aac,.ogg,.flac" hidden>
+</div>
+<p id="fileInfo" class="muted" style="margin:10px 0 0">尚未選擇檔案</p>
+
+<div class="grid">
+<label>對話人數
+<select id="nspk"><option value="0">自動判斷</option><option value="2">2 人</option><option value="3">3 人</option><option value="4">4 人</option><option value="5">5 人</option><option value="6">6 人</option></select></label>
+<label>說話者辨識方式
+<select id="diar"><option value="emb">聲紋＋音高（較準，首次下載約 30–100 MB）</option><option value="pitch">只用音高（很快，只適合男女混合、音高差很大）</option></select></label>
+<label>標籤格式
+<select id="numfmt"><option value="fw">女１　男２（全形數字）</option><option value="cn">女一　男二（中文數字）</option><option value="hw">女1　男2（半形數字）</option></select></label>
+<label>標籤方式
+<select id="labelMode"><option value="spk">說話者１　說話者２</option><option value="gender">依男女：女１　男１</option></select></label>
+<label>輸出文字
+<select id="script"><option value="traditional">繁體中文</option><option value="simplified">简体中文</option></select></label>
+<label>辨識模型
+<select id="model"><option value="Xenova/whisper-small">Whisper Small（較準、較慢）</option><option value="Xenova/whisper-base">Whisper Base（較快）</option></select></label>
+<label id="sensWrap">自動分人的敏感度：<span id="sensVal">中</span>
+<input id="sens" type="range" min="15" max="50" value="30"></label>
+<label class="inline"><input id="withTime" type="checkbox"> 逐字稿加時間碼</label>
+<label class="inline"><input id="blankLine" type="checkbox"> 每段之間空一行</label>
+</div>
+
+<div class="row" style="margin-top:22px">
+<button id="start" disabled>開始轉錄</button>
+<button id="stop" class="ghost" disabled>停止</button>
+</div>
+<progress id="progress" max="100" value="0" hidden></progress>
+<div id="status" class="status">請先選擇音檔。已知人數時，請直接指定人數，分得最準。</div>
+</section>
+
+<section>
+<div class="sh"><span class="no">02</span><h2>說話者</h2></div>
+<div class="quick"><input id="quickNames" type="text" placeholder="依出場順序一次改名，例如：女、男　或　母、子　或　王老師、學生"><button id="quickApply" class="ghost">套用名稱</button><button id="quickReset" class="ghost">恢復預設</button><button id="addSpk" class="ghost">＋新增說話者</button></div>
+<div id="spkList"><div class="empty">轉錄後會列出偵測到的說話者。在這裡改名稱，整份逐字稿的標籤會立刻一起更新。</div></div>
+</section>
+
+<section>
+<div class="sh"><span class="no">03</span><h2>逐段校對</h2></div>
+<p class="hint">分行錯了：把游標放在要斷開的地方按 Enter（或按「↵」），後半句會變成下一位說話者；游標在一段的最前面按 Backspace，就併回上一段。說話者錯了：改左邊的下拉選單。字錯了：直接改。</p>
+<div id="turns"><div class="empty">轉錄後每一段會顯示在這裡。</div></div>
+</section>
+
+<section>
+<div class="sh"><span class="no">04</span><h2>逐字稿</h2></div>
+<textarea id="output" class="preview" readonly placeholder="完成後會顯示對話形式的逐字稿……（要修改請到上方「逐段校對」，這裡會即時更新）"></textarea>
+<div class="row" style="margin-top:14px">
+<button id="copy" class="ghost">複製文字</button>
+<button id="download">下載 TXT</button>
+<button id="srt" class="ghost">下載 SRT 字幕</button>
+<button id="clear" class="ghost">清空</button>
+</div>
+</section>
+<footer>Shelley 專用工具｜本機語音辨識｜建議用電腦版 Chrome 或 Edge</footer>
+</div>
+
+<!-- ============ 訊號處理與分群（純 JS，無外部依賴）============ -->
+<script id="dsp">
+/*DSP-START*/
+const SR = 16000;
+
+function frameDb(audio){
+  const fl = 400, hop = 160, n = Math.max(0, Math.floor((audio.length - fl) / hop) + 1);
+  const db = new Float32Array(n);
+  for (let i = 0; i < n; i++){
+    let s = 0; const o = i * hop;
+    for (let j = 0; j < fl; j++){ const v = audio[o + j]; s += v * v; }
+    db[i] = 10 * Math.log10(s / fl + 1e-10);
+  }
+  return db;
+}
+function pct(arr, p){
+  const a = Array.from(arr).sort((x, y) => x - y);
+  return a[Math.min(a.length - 1, Math.max(0, Math.floor(p * (a.length - 1))))];
+}
+// 找出有人聲的區段（秒）
+function detectSpeech(audio){
+  const db = frameDb(audio), n = db.length, hop = 0.01;
+  if (!n) return { regions: [], thr: 0 };
+  const lo = pct(db, 0.2), hi = pct(db, 0.9);
+  let thr = Math.max(lo + 0.35 * (hi - lo), hi - 35);
+  thr = Math.max(Math.min(thr, hi - 6), -80);
+  const raw = [];
+  let i = 0;
+  while (i < n){
+    if (db[i] <= thr){ i++; continue; }
+    let j = i; while (j < n && db[j] > thr) j++;
+    raw.push([i, j]); i = j;
+  }
+  const merged = [];
+  for (const r of raw){
+    const last = merged[merged.length - 1];
+    if (last && r[0] - last[1] < 30) last[1] = r[1]; else merged.push([r[0], r[1]]);
+  }
+  const dur = audio.length / SR;
+  const regions = merged.filter(r => r[1] - r[0] >= 25)
+    .map(r => [Math.max(0, r[0] * hop - 0.05), Math.min(dur, r[1] * hop + 0.075)]);
+  return { regions, thr, lo, hi };
+}
+// 音高軌跡（每 20 ms 一個值，0 = 無聲調）
+function f0Track(audio){
+  const m = Math.floor(audio.length / 2), a = new Float32Array(m);
+  for (let i = 0; i < m; i++) a[i] = (audio[2 * i] + audio[2 * i + 1]) * 0.5;
+  const sr = 8000, N = 240, hop = 160, minLag = 20, maxLag = 114;
+  const nf = Math.max(0, Math.floor((m - N - maxLag) / hop) + 1);
+  const cs = new Float64Array(m + 1);
+  for (let i = 0; i < m; i++) cs[i + 1] = cs[i] + a[i] * a[i];
+  const f0 = new Float32Array(nf);
+  const r = new Float32Array(maxLag + 2);
+  for (let f = 0; f < nf; f++){
+    const o = f * hop;
+    const e0 = cs[o + N] - cs[o];
+    if (e0 < 1e-6) continue;
+    let max = 0;
+    for (let l = minLag; l <= maxLag; l++){
+      let num = 0;
+      for (let j = 0; j < N; j++) num += a[o + j] * a[o + j + l];
+      const e1 = cs[o + l + N] - cs[o + l];
+      const v = num / Math.sqrt(e0 * e1 + 1e-9);
+      r[l] = v; if (v > max) max = v;
+    }
+    if (max < 0.5) continue;
+    let best = -1;
+    for (let l = minLag + 1; l < maxLag; l++){
+      if (r[l] >= r[l - 1] && r[l] >= r[l + 1] && r[l] >= 0.88 * max){ best = l; break; }
+    }
+    if (best > 0) f0[f] = sr / best;
+  }
+  return f0;
+}
+function windowF0(f0, s, e){
+  const a = Math.floor(s / 0.02), b = Math.min(f0.length, Math.ceil(e / 0.02));
+  const v = [];
+  for (let i = a; i < b; i++) if (f0[i] > 0) v.push(f0[i]);
+  if (v.length < 6) return null;
+  v.sort((x, y) => x - y);
+  return v[Math.floor(v.length / 2)];
+}
+function makeWindows(regions, winSec = 1.5, hopSec = 0.5){
+  const out = [];
+  regions.forEach(([s, e], ri) => {
+    const list = [];
+    if (e - s <= winSec * 1.25) list.push({ region: ri, s, e });
+    else for (let t = s; ; t += hopSec){
+      if (t + winSec >= e - 0.05){ list.push({ region: ri, s: Math.max(s, e - winSec), e }); break; }
+      list.push({ region: ri, s: t, e: t + winSec });
+    }
+    list.forEach(w => { w.c = (w.s + w.e) / 2; });
+    list.forEach((w, i) => {
+      w.cs = i === 0 ? s : (list[i - 1].c + w.c) / 2;
+      w.ce = i === list.length - 1 ? e : (w.c + list[i + 1].c) / 2;
+    });
+    out.push(...list);
+  });
+  return out;
+}
+function winDist(a, b, hasEmb){
+  let d = 0;
+  if (hasEmb){ let dot = 0; const x = a.emb, y = b.emb; for (let i = 0; i < x.length; i++) dot += x[i] * y[i]; d = 1 - dot; }
+  if (a.f0 && b.f0){ d += (hasEmb ? 0.35 : 0.8) * Math.min(1, Math.abs(Math.log2(a.f0 / b.f0))); }
+  else if (!hasEmb) d += 0.15;
+  return d;
+}
+// 平均連結階層式分群。k>0：分成 k 群；k=0：距離超過 thr 就停（最多 maxK 群）
+function clusterWindows(wins, { k = 0, thr = 0.3, hasEmb = false, maxK = 6 } = {}){
+  const n = wins.length;
+  if (n === 0) return new Int32Array(0);
+  if (n === 1) return new Int32Array([0]);
+  const D = new Float32Array(n * n);
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) D[i * n + j] = D[j * n + i] = winDist(wins[i], wins[j], hasEmb);
+  const size = new Int32Array(n).fill(1), asg = new Int32Array(n), act = [];
+  for (let i = 0; i < n; i++){ act.push(i); asg[i] = i; }
+  const target = k > 0 ? Math.min(k, n) : 1;
+  while (act.length > target){
+    let best = Infinity, ba = -1, bb = -1;
+    for (let x = 0; x < act.length; x++){
+      const row = act[x] * n;
+      for (let y = x + 1; y < act.length; y++){ const d = D[row + act[y]]; if (d < best){ best = d; ba = x; bb = y; } }
+    }
+    if (k === 0 && best > thr && act.length <= maxK) break;
+    const a = act[ba], b = act[bb];
+    for (const c of act){
+      if (c === a || c === b) continue;
+      D[a * n + c] = D[c * n + a] = (D[a * n + c] * size[a] + D[b * n + c] * size[b]) / (size[a] + size[b]);
+    }
+    size[a] += size[b];
+    for (let i = 0; i < n; i++) if (asg[i] === b) asg[i] = a;
+    act.splice(bb, 1);
+  }
+  if (k === 0 && act.length > 1){
+    const minSize = Math.max(3, Math.round(0.04 * n));
+    const big = act.filter(a => size[a] >= minSize);
+    if (big.length && big.length < act.length){
+      for (const r of act){
+        if (big.includes(r)) continue;
+        const mem = []; for (let i = 0; i < n; i++) if (asg[i] === r) mem.push(i);
+        let bestC = big[0], bestD = Infinity;
+        for (const c of big){
+          const cm = []; for (let i = 0; i < n; i++) if (asg[i] === c) cm.push(i);
+          let s = 0; for (const i of mem) for (const j of cm) s += winDist(wins[i], wins[j], hasEmb);
+          s /= mem.length * cm.length;
+          if (s < bestD){ bestD = s; bestC = c; }
+        }
+        for (const i of mem) asg[i] = bestC;
+      }
+    }
+  }
+  const map = new Map(), out = new Int32Array(n);
+  for (let i = 0; i < n; i++){ if (!map.has(asg[i])) map.set(asg[i], map.size); out[i] = map.get(asg[i]); }
+  return out;
+}
+// 視窗標籤 → 「換人說話」的段落
+function buildTurns(wins, labels, { maxGap = 0.8, maxLen = 25, minSeg = 0.35 } = {}){
+  const byRegion = new Map();
+  wins.forEach((w, i) => { if (!byRegion.has(w.region)) byRegion.set(w.region, []); byRegion.get(w.region).push(i); });
+  const segs = [];
+  for (const idxs of byRegion.values()){
+    const lab = idxs.map(i => labels[i]);
+    for (let p = 1; p < lab.length - 1; p++) if (lab[p - 1] === lab[p + 1] && lab[p] !== lab[p - 1]) lab[p] = lab[p - 1];
+    let cur = null;
+    idxs.forEach((i, p) => {
+      const w = wins[i];
+      if (cur && cur.spk === lab[p]) cur.e = w.ce;
+      else { if (cur) segs.push(cur); cur = { spk: lab[p], s: w.cs, e: w.ce }; }
+    });
+    if (cur) segs.push(cur);
+  }
+  const s2 = [];
+  for (const g of segs){
+    if (g.e - g.s < minSeg && s2.length) s2[s2.length - 1].e = g.e;
+    else s2.push({ ...g });
+  }
+  const turns = [];
+  for (const g of s2){
+    const t = turns[turns.length - 1];
+    if (t && t.spk === g.spk && g.s - t.e <= maxGap && g.e - t.s <= maxLen) t.e = g.e;
+    else turns.push({ ...g });
+  }
+  return turns;
+}
+function median(v){ if (!v.length) return null; const a = v.slice().sort((x, y) => x - y); return a[Math.floor(a.length / 2)]; }
+function genderOf(f0){ if (!f0) return 'U'; return f0 >= 165 ? 'F' : 'M'; }
+/*DSP-END*/
+</script>
+
+<script type="module">
+import { pipeline, env, AutoProcessor, AutoModel } from 'https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2';
+env.allowLocalModels = false;
+env.useBrowserCache = true;
+
+const $ = id => document.getElementById(id);
+let file = null, stopped = false, transcriber = null, converter = null;
+let speakers = [];   // {id, gender, f0, dur, name, label}
+let turns = [];      // {s, e, spk, text}
+let lastBase = '逐字稿';
+
+const status = s => $('status').textContent = s;
+const prog = p => { $('progress').value = Math.max(0, Math.min(100, p)); };
+const tick = () => new Promise(r => setTimeout(r, 0));
+const setBusy = b => { $('start').disabled = b || !file; $('stop').disabled = !b; $('progress').hidden = !b; };
+
+// ---------- 檔案 ----------
+$('drop').onclick = () => $('file').click();
+$('file').onchange = e => choose(e.target.files[0]);
+function choose(f){
+  if (!f) return;
+  file = f; lastBase = f.name.replace(/\.[^.]+$/, '');
+  $('fileInfo').textContent = `${f.name}｜${(f.size / 1024 / 1024).toFixed(1)} MB`;
+  $('start').disabled = false;
+  status('音檔已載入。按「開始轉錄」。');
+}
+$('drop').ondragover = e => { e.preventDefault(); $('drop').classList.add('drag'); };
+$('drop').ondragleave = () => $('drop').classList.remove('drag');
+$('drop').ondrop = e => { e.preventDefault(); $('drop').classList.remove('drag'); choose(e.dataTransfer.files[0]); };
+$('stop').onclick = () => { stopped = true; status('已要求停止，正在結束目前步驟……'); };
+$('nspk').onchange = () => { $('sensWrap').style.opacity = $('nspk').value === '0' ? 1 : .35; };
+$('sens').oninput = () => { const v = +$('sens').value; $('sensVal').textContent = v < 24 ? '高（容易分出更多人）' : v > 38 ? '低（容易合併成較少人）' : '中'; };
+
+// ---------- 解碼 ----------
+async function decodeAudio(f){
+  const ab = await f.arrayBuffer();
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  const buf = await ctx.decodeAudioData(ab);
+  await ctx.close();
+  try {
+    const off = new OfflineAudioContext(1, Math.max(1, Math.ceil(buf.duration * SR)), SR);
+    const src = off.createBufferSource(); src.buffer = buf; src.connect(off.destination); src.start();
+    return (await off.startRendering()).getChannelData(0).slice();
+  } catch (e) {
+    const ch = buf.numberOfChannels, len = buf.length, mono = new Float32Array(len);
+    for (let c = 0; c < ch; c++){ const d = buf.getChannelData(c); for (let i = 0; i < len; i++) mono[i] += d[i] / ch; }
+    const outLen = Math.ceil(len * SR / buf.sampleRate), out = new Float32Array(outLen), ratio = buf.sampleRate / SR;
+    for (let i = 0; i < outLen; i++){ const p = i * ratio, l = Math.floor(p), fr = p - l; out[i] = (mono[l] || 0) * (1 - fr) + (mono[Math.min(l + 1, len - 1)] || 0) * fr; }
+    return out;
+  }
+}
+
+// ---------- 簡繁轉換 ----------
+async function loadOpenCC(){
+  if (window.OpenCC) return window.OpenCC;
+  try { const m = await import('https://cdn.jsdelivr.net/npm/opencc-js@1.0.5/dist/esm/full.js'); return m.Converter ? m : (m.default || null); } catch (e) {}
+  try {
+    await new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/opencc-js@1.0.5/dist/umd/full.js'; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+    return window.OpenCC;
+  } catch (e) { return null; }
+}
+async function setupConverter(){
+  const O = await loadOpenCC();
+  if (!O || !O.Converter){ converter = null; return false; }
+  converter = $('script').value === 'traditional' ? O.Converter({ from: 'cn', to: 'tw' }) : O.Converter({ from: 'tw', to: 'cn' });
+  return true;
+}
+const conv = t => converter ? converter(t) : t;
+$('script').onchange = async () => {
+  if (!turns.length) return;
+  await setupConverter();
+  turns.forEach(t => t.text = conv(t.text));
+  renderTurns(); renderOutput();
+};
+
+// ---------- 標籤 ----------
+function numStr(n){
+  const f = $('numfmt').value;
+  if (f === 'cn') return '一二三四五六七八九十'[n - 1] || String(n);
+  if (f === 'fw') return String(n).replace(/\d/g, d => '０１２３４５６７８９'[d]);
+  return String(n);
+}
+function computeLabels(){
+  const seen = [];
+  turns.slice().sort((a, b) => a.s - b.s).forEach(t => { if (!seen.includes(t.spk)) seen.push(t.spk); });
+  speakers.forEach(s => { if (!seen.includes(s.id)) seen.push(s.id); });
+  speakers.sort((a, b) => seen.indexOf(a.id) - seen.indexOf(b.id));
+  const byGender = $('labelMode').value === 'gender';
+  const cnt = { F: 0, M: 0, U: 0 }, pre = { F: '女', M: '男', U: '說話者' };
+  let all = 0;
+  seen.forEach(id => {
+    const sp = speakers.find(s => s.id === id); if (!sp) return;
+    const base = byGender ? pre[sp.gender] + numStr(++cnt[sp.gender]) : '說話者' + numStr(++all);
+    sp.label = (sp.name || '').trim() || base;
+  });
+}
+const labelOf = id => (speakers.find(s => s.id === id) || {}).label || '?';
+const renderAll = () => { computeLabels(); renderSpeakers(); renderTurns(); renderOutput(); };
+function refreshLabels(){
+  computeLabels();
+  document.querySelectorAll('#spkList .lab').forEach(el => { el.textContent = labelOf(+el.dataset.id); });
+  document.querySelectorAll('#turns select.spksel option').forEach(o => { o.textContent = labelOf(+o.value); });
+  renderOutput();
+}
+$('numfmt').onchange = renderAll;
+$('labelMode').onchange = renderAll;
+$('withTime').onchange = renderOutput;
+$('blankLine').onchange = renderOutput;
+
+// ---------- 畫面 ----------
+const mmss = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+function srtTime(s){ const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = Math.floor(s % 60), ms = Math.floor((s % 1) * 1000); return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(x).padStart(2,'0')},${String(ms).padStart(3,'0')}`; }
+
+function renderSpeakers(){
+  const box = $('spkList'); box.innerHTML = '';
+  if (!speakers.length){ box.innerHTML = '<div class="empty">沒有偵測到說話者。</div>'; return; }
+  const total = speakers.reduce((a, s) => a + s.dur, 0) || 1;
+  speakers.forEach(sp => {
+    const row = document.createElement('div'); row.className = 'spkrow';
+    const lab = document.createElement('div'); lab.className = 'lab'; lab.textContent = sp.label; lab.dataset.id = sp.id;
+    const g = document.createElement('select');
+    [['F', '女聲'], ['M', '男聲'], ['U', '不分性別']].forEach(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; if (sp.gender === v) o.selected = true; g.appendChild(o); });
+    g.onchange = () => { sp.gender = g.value; refreshLabels(); };
+    const nm = document.createElement('input'); nm.type = 'text'; nm.placeholder = '改名稱，例如：女、母、王老師（留空＝預設）'; nm.value = sp.name || '';
+    nm.oninput = () => { sp.name = nm.value; refreshLabels(); };
+    const rm = document.createElement('button'); rm.className = 'ghost'; rm.textContent = '移除';
+    const used = turns.some(t => t.spk === sp.id);
+    rm.disabled = used || speakers.length <= 1; rm.title = used ? '還有段落使用這位說話者，無法移除' : '移除這位說話者';
+    rm.onclick = () => { speakers = speakers.filter(x => x !== sp); renderAll(); };
+    const meta = document.createElement('div'); meta.className = 'meta';
+    const near = sp.f0 && sp.f0 > 145 && sp.f0 < 190;
+    meta.textContent = `${sp.f0 ? `音高中位數約 ${Math.round(sp.f0)} Hz` : '音高無法判斷'}｜約占 ${Math.round(sp.dur / total * 100)}% 的說話時間` + (near ? '｜音高接近男女分界' : '');
+    row.append(lab, g, nm, rm, meta); box.appendChild(row);
+  });
+}
+function nextSpk(id){
+  const i = speakers.findIndex(s => s.id === id);
+  return speakers.length ? speakers[(i + 1) % speakers.length].id : id;
+}
+function splitTurn(i, pos){
+  const t = turns[i], a = t.text.slice(0, pos).trim(), b = t.text.slice(pos).trim();
+  const total = (a.length + b.length) || 1, mid = t.s + (t.e - t.s) * a.length / total;
+  const nt = { s: mid, e: t.e, spk: nextSpk(t.spk), text: b };
+  t.text = a; t.e = mid;
+  turns.splice(i + 1, 0, nt);
+  renderTurns(); renderOutput();
+  const el = $('turns').querySelectorAll('textarea')[i + 1]; if (el){ el.focus(); el.setSelectionRange(0, 0); }
+}
+function mergeUp(i, focusJoin){
+  const p = turns[i - 1], t = turns[i], at = p.text.length;
+  p.text = (p.text + t.text); p.e = t.e; turns.splice(i, 1);
+  renderTurns(); renderOutput();
+  if (focusJoin){ const el = $('turns').querySelectorAll('textarea')[i - 1]; if (el){ el.focus(); el.setSelectionRange(at, at); } }
+}
+function renderTurns(){
+  const box = $('turns'); box.innerHTML = '';
+  if (!turns.length){ box.innerHTML = '<div class="empty">沒有可顯示的段落。</div>'; return; }
+  turns.forEach((t, i) => {
+    const row = document.createElement('div'); row.className = 'turn';
+    const ts = document.createElement('span'); ts.className = 'ts'; ts.textContent = mmss(t.s);
+    const sel = document.createElement('select'); sel.className = 'spksel';
+    speakers.forEach(sp => { const o = document.createElement('option'); o.value = sp.id; o.textContent = sp.label; if (sp.id === t.spk) o.selected = true; sel.appendChild(o); });
+    sel.onchange = () => { t.spk = +sel.value; renderAll(); };
+    const tx = document.createElement('textarea'); tx.value = t.text; tx.rows = Math.max(1, Math.ceil(t.text.length / 38));
+    tx.oninput = () => { t.text = tx.value; renderOutput(); };
+    tx.onkeydown = e => {
+      if (e.isComposing || e.keyCode === 229) return;
+      if (e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); splitTurn(i, tx.selectionStart); }
+      else if (e.key === 'Backspace' && i > 0 && tx.selectionStart === 0 && tx.selectionEnd === 0){ e.preventDefault(); mergeUp(i, true); }
+    };
+    const br = document.createElement('button'); br.textContent = '↵'; br.title = '在游標處分行（後半句換成下一位說話者）';
+    br.onclick = () => splitTurn(i, tx.selectionStart);
+    const up = document.createElement('button'); up.textContent = '↑'; up.title = '與上一段合併';
+    up.disabled = i === 0;
+    up.onclick = () => mergeUp(i, false);
+    const del = document.createElement('button'); del.textContent = '×'; del.title = '刪除此段';
+    del.onclick = () => { turns.splice(i, 1); renderAll(); };
+    row.append(ts, sel, tx, br, up, del); box.appendChild(row);
+  });
+}
+function outputText(){
+  const withTime = $('withTime').checked, lines = [];
+  let prev = null;
+  turns.forEach(t => {
+    const txt = (t.text || '').trim(); if (!txt) return;
+    if (prev !== null && prev.spk === t.spk && !withTime) lines[lines.length - 1] += txt;
+    else lines.push(`${withTime ? `[${mmss(t.s)}] ` : ''}${labelOf(t.spk)}：${txt}`);
+    prev = t;
+  });
+  return lines.join($('blankLine').checked ? '\n\n' : '\n');
+}
+function renderOutput(){ $('output').value = outputText(); }
+
+// ---------- 主流程 ----------
+const HALLU = /(字幕|訂閱|订阅|謝謝觀看|谢谢观看|感謝觀看|感谢观看|請不吝|点赞|點贊|Amara|subtitle|Thanks for watching)/i;
+
+async function run(){
+  if (!file) return;
+  stopped = false; speakers = []; turns = [];
+  $('output').value = ''; $('spkList').innerHTML = ''; $('turns').innerHTML = '';
+  setBusy(true); prog(0);
+  try {
+    status('正在讀取並轉換音檔……'); await tick();
+    const audio = await decodeAudio(file);
+    const dur = audio.length / SR;
+    prog(5);
+
+    status('正在找出說話的片段與音高……'); await tick();
+    const sp = detectSpeech(audio);
+    if (!sp.regions.length) throw new Error('沒有偵測到人聲。');
+    const f0 = f0Track(audio);
+    const speechDur = sp.regions.reduce((a, r) => a + r[1] - r[0], 0);
+    prog(10);
+
+    // --- 說話者分析 ---
+    const hop = Math.max(0.5, speechDur / 1000);
+    const wins = makeWindows(sp.regions, 1.5, hop);
+    wins.forEach(w => { w.f0 = windowF0(f0, w.s, w.e); });
+    let hasEmb = false;
+    if ($('diar').value === 'emb'){
+      try {
+        status('正在載入聲紋模型（首次需下載）……');
+        const proc = await AutoProcessor.from_pretrained('Xenova/wavlm-base-plus-sv');
+        const model = await AutoModel.from_pretrained('Xenova/wavlm-base-plus-sv', {
+          progress_callback: p => { if (p.status === 'progress' && p.total) status(`下載聲紋模型：${(p.progress || 0).toFixed(0)}%`); }
+        });
+        for (let i = 0; i < wins.length; i++){
+          if (stopped) throw new Error('已停止');
+          const w = wins[i];
+          const clip = audio.slice(Math.floor(w.s * SR), Math.min(audio.length, Math.ceil(w.e * SR)));
+          const out = await model(await proc(clip));
+          const e = Float32Array.from(out.embeddings.data);
+          let nrm = 0; for (const v of e) nrm += v * v; nrm = Math.sqrt(nrm) || 1;
+          for (let j = 0; j < e.length; j++) e[j] /= nrm;
+          w.emb = e;
+          if (i % 5 === 0){ prog(10 + 25 * i / wins.length); status(`分析說話者聲音：${i + 1}/${wins.length}`); await tick(); }
+        }
+        hasEmb = true;
+      } catch (e) {
+        if (stopped) throw e;
+        console.error(e);
+        wins.forEach(w => { delete w.emb; });
+        status(`聲紋模型無法使用（${e.message || e}），改用「只用音高」模式。`); await new Promise(r => setTimeout(r, 1500));
+      }
+    }
+    prog(36); status('正在分群、判斷男女與換人處……'); await tick();
+    const k = +$('nspk').value;
+    const thr = hasEmb ? +$('sens').value / 100 : 0.36;   // 純音高模式只分男女（約差 0.45 個八度以上才分開）
+    const labels = clusterWindows(wins, { k, thr, hasEmb, maxK: 6 });
+    // 沒有音高的視窗（emb 模式不受影響），pitch 模式下沿用相鄰視窗
+    const rawTurns = buildTurns(wins, labels);
+    const K = labels.length ? Math.max(...labels) + 1 : 0;
+    const stat = Array.from({ length: K }, () => ({ f: [], dur: 0 }));
+    wins.forEach((w, i) => { if (w.f0) stat[labels[i]].f.push(w.f0); stat[labels[i]].dur += w.ce - w.cs; });
+    speakers = stat.map((s, id) => { const f = median(s.f); return { id, f0: f, gender: genderOf(f), dur: s.dur, name: '' }; });
+    turns = rawTurns.map(t => ({ s: t.s, e: t.e, spk: t.spk, text: '' }));
+    computeLabels(); renderSpeakers(); renderTurns();
+    prog(40);
+
+    // --- 語音辨識（逐段）---
+    status('正在載入語音辨識模型（首次需下載）……');
+    const name = $('model').value;
+    if (!transcriber || transcriber.modelName !== name){
+      transcriber = await pipeline('automatic-speech-recognition', name, {
+        progress_callback: p => { if (p.status === 'progress' && p.total) status(`下載辨識模型：${p.file || ''} ${(p.progress || 0).toFixed(0)}%`); }
+      });
+      transcriber.modelName = name;
+    }
+    const okConv = await setupConverter();
+    for (let i = 0; i < turns.length; i++){
+      if (stopped) break;
+      const t = turns[i];
+      status(`辨識中：第 ${i + 1}/${turns.length} 段（${labelOf(t.spk)}，${mmss(t.s)}）`);
+      prog(40 + 60 * i / turns.length); await tick();
+      const a = Math.max(0, Math.floor((t.s - 0.15) * SR)), b = Math.min(audio.length, Math.ceil((t.e + 0.15) * SR));
+      try {
+        const res = await transcriber(audio.slice(a, b), { language: 'chinese', task: 'transcribe', chunk_length_s: 30, stride_length_s: 5 });
+        let text = (res.text || '').trim();
+        if (HALLU.test(text) && text.length <= 25) text = '';
+        t.text = conv(text);
+      } catch (e) { console.error(e); t.text = '［辨識失敗］'; }
+      if (i % 3 === 0 || i === turns.length - 1){ renderTurns(); renderOutput(); }
+    }
+    turns = turns.filter(t => t.text.trim());
+    computeLabels(); renderSpeakers(); renderTurns(); renderOutput(); prog(100);
+    const warn = [];
+    if (!hasEmb && $('diar').value === 'emb') warn.push('聲紋模型沒載入，這次只用音高分人');
+    if (!okConv) warn.push('簡繁轉換套件沒載入，文字維持辨識原樣');
+    status((stopped ? '已停止，保留已完成的部分。' : `轉錄完成：${speakers.length} 位說話者、${turns.length} 段。`) +
+      '\n請逐段確認說話者；要改名稱，在「02 說話者」改一次，全篇會自動更新。' + (warn.length ? '\n注意：' + warn.join('；') + '。' : ''));
+  } catch (e) {
+    console.error(e);
+    status(`處理失敗：${e.message || e}\n若記憶體不足，請改用 Whisper Base，或先把音檔切短。`);
+  } finally { setBusy(false); }
+}
+$('start').onclick = run;
+
+// ---------- 匯出 ----------
+$('copy').onclick = async () => { try { await navigator.clipboard.writeText($('output').value); } catch { $('output').select(); document.execCommand('copy'); } status('已複製逐字稿。'); };
+function save(name, content){ const url = URL.createObjectURL(new Blob([content], { type: 'text/plain;charset=utf-8' })); const a = document.createElement('a'); a.href = url; a.download = name; a.click(); URL.revokeObjectURL(url); }
+$('download').onclick = () => save(`${lastBase}_逐字稿.txt`, $('output').value);
+$('srt').onclick = () => {
+  if (!turns.length){ status('目前沒有可匯出的時間軸。'); return; }
+  save(`${lastBase}.srt`, turns.filter(t => t.text.trim()).map((t, i) => `${i + 1}\n${srtTime(t.s)} --> ${srtTime(t.e)}\n${labelOf(t.spk)}：${t.text.trim()}\n`).join('\n'));
+};
+$('clear').onclick = () => { speakers = []; turns = []; $('output').value = ''; renderSpeakers(); renderTurns(); status('已清空。'); };
+$('quickApply').onclick = () => {
+  const toks = $('quickNames').value.split(/[,，、;；\s]+/).filter(Boolean);
+  if (!toks.length) return;
+  speakers.forEach((sp, i) => { if (i < toks.length) sp.name = toks[i]; });
+  renderAll();
+};
+$('quickNames').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) $('quickApply').click(); };
+$('quickReset').onclick = () => { speakers.forEach(sp => sp.name = ''); $('quickNames').value = ''; renderAll(); };
+$('addSpk').onclick = () => {
+  const id = speakers.reduce((m, s) => Math.max(m, s.id), -1) + 1;
+  speakers.push({ id, f0: null, gender: 'U', dur: 0, name: '' });
+  renderAll();
+};
+$('nspk').onchange(); $('sens').oninput();
+</script>
+</body>
+</html>
